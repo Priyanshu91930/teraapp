@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { addHistoryItem, getHistory, getSettings } from './storage';
@@ -85,6 +86,66 @@ function formatTimeRemaining(seconds) {
     return `${m}m ${s}s`;
   }
   return `${s}s`;
+}
+
+const PUBLIC_DIR_URI_KEY = '@teraapp/public_download_dir_uri';
+
+function getMimeType(fileName) {
+  const ext = (fileName || '').split('.').pop().toLowerCase();
+  const mimeMap = {
+    mp4: 'video/mp4',
+    mkv: 'video/x-matroska',
+    avi: 'video/x-msvideo',
+    mov: 'video/quicktime',
+    webm: 'video/webm',
+    mp3: 'audio/mpeg',
+    wav: 'audio/wav',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    pdf: 'application/pdf',
+    zip: 'application/zip',
+    rar: 'application/x-rar-compressed',
+    apk: 'application/vnd.android.package-archive',
+  };
+  return mimeMap[ext] || 'application/octet-stream';
+}
+
+// Save completed download to user-visible File Manager folder ("Tera Downloader" / Downloads)
+export async function saveToPublicDownloads(fileUri, fileName) {
+  if (Platform.OS !== 'android' || !FileSystem.StorageAccessFramework) return null;
+  try {
+    let dirUri = await AsyncStorage.getItem(PUBLIC_DIR_URI_KEY);
+    if (!dirUri) {
+      const initialUri = FileSystem.StorageAccessFramework.getUriForDirectoryInRoot('Download');
+      const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync(initialUri);
+      if (!permissions.granted) {
+        console.log('[DownloadManager] SAF directory permission denied by user.');
+        return null;
+      }
+      dirUri = permissions.directoryUri;
+      await AsyncStorage.setItem(PUBLIC_DIR_URI_KEY, dirUri);
+    }
+
+    const mimeType = getMimeType(fileName);
+    const destUri = await FileSystem.StorageAccessFramework.createFileAsync(dirUri, fileName, mimeType);
+    const base64Data = await FileSystem.readAsStringAsync(fileUri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    await FileSystem.StorageAccessFramework.writeAsStringAsync(destUri, base64Data, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    console.log('[DownloadManager] Saved file to public File Manager:', destUri);
+    return destUri;
+  } catch (err) {
+    console.warn('[DownloadManager] Could not copy to public File Manager:', err.message);
+    // If permission was revoked or URI became invalid, clear stored URI so it can re-prompt next time
+    if (err.message && (err.message.includes('permission') || err.message.includes('ENOENT'))) {
+      await AsyncStorage.removeItem(PUBLIC_DIR_URI_KEY).catch(() => {});
+    }
+    return null;
+  }
 }
 
 // Notify all listeners of changes to an active download
@@ -182,6 +243,7 @@ function runLegacy(id, name, fileUri, downloadUrl, downloadHeaders, size) {
         if (result.status < 200 || result.status >= 300) {
           throw new Error(`Server returned HTTP status ${result.status}`);
         }
+        await saveToPublicDownloads(fileUri, name);
         await updateHistoryStatus(id, 'downloaded', 1);
         notifyListeners(id, { status: 'downloaded', progress: 1, fileName: name });
         await showDownloadCompleteNotification(id, name);
@@ -248,6 +310,7 @@ function runSegmented(id, name, fileUri, downloadUrl, downloadHeaders, totalByte
     try {
       const result = await seg.start();
       if (result.status === 'completed') {
+        await saveToPublicDownloads(fileUri, name);
         await updateHistoryStatus(id, 'downloaded', 1);
         notifyListeners(id, { status: 'downloaded', progress: 1 });
         await showDownloadCompleteNotification(id, name);
@@ -449,6 +512,7 @@ export async function resumeDownload(id) {
       try {
         const result = await seg.start();
         if (result.status === 'completed') {
+          await saveToPublicDownloads(fileUri, item.name);
           await updateHistoryStatus(id, 'downloaded', 1);
           notifyListeners(id, { status: 'downloaded', progress: 1 });
           await showDownloadCompleteNotification(id, item.name);
