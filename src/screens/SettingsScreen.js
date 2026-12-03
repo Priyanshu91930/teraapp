@@ -94,14 +94,14 @@ function AnimatedManageExpiryCard({ expiryDetails, isLoggedIn, user }) {
   React.useEffect(() => {
     const glowLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(glowAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
-        Animated.timing(glowAnim, { toValue: 0.4, duration: 1000, useNativeDriver: true }),
+        Animated.timing(glowAnim, { toValue: 1, duration: 1000, useNativeDriver: false }),
+        Animated.timing(glowAnim, { toValue: 0.4, duration: 1000, useNativeDriver: false }),
       ])
     );
     const pulseLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(badgePulse, { toValue: 1.08, duration: 800, useNativeDriver: true }),
-        Animated.timing(badgePulse, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(badgePulse, { toValue: 1.08, duration: 800, useNativeDriver: false }),
+        Animated.timing(badgePulse, { toValue: 1, duration: 800, useNativeDriver: false }),
       ])
     );
 

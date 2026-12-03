@@ -256,12 +256,12 @@ export default function HomeScreen({ navigation, route }) {
         Animated.timing(headerPulseAnim, {
           toValue: 1.05,
           duration: 1200,
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.timing(headerPulseAnim, {
           toValue: 1,
           duration: 1200,
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
       ])
     );

@@ -76,13 +76,13 @@ function AnimatedExpiryHeaderBadge({ expiryDetails }) {
           toValue: 1.05,
           duration: 1200,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.timing(pulseAnim, {
           toValue: 1,
           duration: 1200,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
       ])
     );
@@ -91,15 +91,15 @@ function AnimatedExpiryHeaderBadge({ expiryDetails }) {
     const interval = setInterval(() => {
       Animated.sequence([
         Animated.parallel([
-          Animated.timing(fadeAnim, { toValue: 0, duration: 250, useNativeDriver: true }),
-          Animated.timing(translateY, { toValue: -6, duration: 250, useNativeDriver: true }),
+          Animated.timing(fadeAnim, { toValue: 0, duration: 250, useNativeDriver: false }),
+          Animated.timing(translateY, { toValue: -6, duration: 250, useNativeDriver: false }),
         ]),
-        Animated.timing(translateY, { toValue: 6, duration: 0, useNativeDriver: true }),
+        Animated.timing(translateY, { toValue: 6, duration: 0, useNativeDriver: false }),
       ]).start(() => {
         setActiveSlide((prev) => (prev + 1) % 2);
         Animated.parallel([
-          Animated.timing(fadeAnim, { toValue: 1, duration: 250, useNativeDriver: true }),
-          Animated.timing(translateY, { toValue: 0, duration: 250, useNativeDriver: true }),
+          Animated.timing(fadeAnim, { toValue: 1, duration: 250, useNativeDriver: false }),
+          Animated.timing(translateY, { toValue: 0, duration: 250, useNativeDriver: false }),
         ]).start();
       });
     }, 3000);
@@ -144,14 +144,14 @@ function AnimatedManageExpiryCard({ expiryDetails, isLoggedIn, user }) {
   React.useEffect(() => {
     const glowLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(glowAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
-        Animated.timing(glowAnim, { toValue: 0.4, duration: 1000, useNativeDriver: true }),
+        Animated.timing(glowAnim, { toValue: 1, duration: 1000, useNativeDriver: false }),
+        Animated.timing(glowAnim, { toValue: 0.4, duration: 1000, useNativeDriver: false }),
       ])
     );
     const pulseLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(badgePulse, { toValue: 1.08, duration: 800, useNativeDriver: true }),
-        Animated.timing(badgePulse, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(badgePulse, { toValue: 1.08, duration: 800, useNativeDriver: false }),
+        Animated.timing(badgePulse, { toValue: 1, duration: 800, useNativeDriver: false }),
       ])
     );
 

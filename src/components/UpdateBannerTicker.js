@@ -35,7 +35,7 @@ export default function UpdateBannerTicker({ onSelectLink, isFocused }) {
           Animated.timing(fadeAnim, {
             toValue: 1,
             duration: 400,
-            useNativeDriver: true,
+            useNativeDriver: false,
           }).start();
         } else {
           setAnnouncement(null);
@@ -81,7 +81,7 @@ export default function UpdateBannerTicker({ onSelectLink, isFocused }) {
     Animated.timing(fadeAnim, {
       toValue: 0,
       duration: 250,
-      useNativeDriver: true,
+      useNativeDriver: false,
     }).start(async () => {
       setDismissed(true);
       if (announcement?.id) {
