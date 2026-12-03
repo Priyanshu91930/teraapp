@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
 import { addHistoryItem, getHistory, getSettings } from './storage';
 import { resolveTeraboxLink } from './api';
@@ -112,9 +113,38 @@ function getMimeType(fileName) {
   return mimeMap[ext] || 'application/octet-stream';
 }
 
-// Save completed download to user-visible File Manager folder ("Tera Downloader" / Downloads)
+function isMediaFile(fileName) {
+  return /\.(mp4|mkv|avi|mov|webm|flv|mp3|wav|jpg|jpeg|png|webp)$/i.test(fileName || '');
+}
+
+// Save completed download to user-visible Media / Gallery ("Tera Downloader" album) or SAF
 export async function saveToPublicDownloads(fileUri, fileName) {
-  if (Platform.OS !== 'android' || !FileSystem.StorageAccessFramework) return null;
+  if (Platform.OS !== 'android') return null;
+
+  // 1. For videos, photos, and audio: save directly to "Tera Downloader" Media album (zero folder-picking!)
+  if (isMediaFile(fileName)) {
+    try {
+      const { status } = await MediaLibrary.requestPermissionsAsync(true);
+      if (status !== 'granted') {
+        console.log('[DownloadManager] MediaLibrary permission denied.');
+        return null;
+      }
+      const asset = await MediaLibrary.createAssetAsync(fileUri);
+      const album = await MediaLibrary.getAlbumAsync('Tera Downloader');
+      if (album == null) {
+        await MediaLibrary.createAlbumAsync('Tera Downloader', asset, false);
+      } else {
+        await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
+      }
+      console.log('[DownloadManager] Saved media to "Tera Downloader" album:', asset.uri);
+      return asset.uri;
+    } catch (mediaErr) {
+      console.warn('[DownloadManager] MediaLibrary save failed:', mediaErr.message);
+    }
+  }
+
+  // 2. Fallback for non-media files (PDF, ZIP, APK, etc.) via SAF
+  if (!FileSystem.StorageAccessFramework) return null;
   try {
     let dirUri = await AsyncStorage.getItem(PUBLIC_DIR_URI_KEY);
     if (!dirUri) {
@@ -140,7 +170,6 @@ export async function saveToPublicDownloads(fileUri, fileName) {
     return destUri;
   } catch (err) {
     console.warn('[DownloadManager] Could not copy to public File Manager:', err.message);
-    // If permission was revoked or URI became invalid, clear stored URI so it can re-prompt next time
     if (err.message && (err.message.includes('permission') || err.message.includes('ENOENT'))) {
       await AsyncStorage.removeItem(PUBLIC_DIR_URI_KEY).catch(() => {});
     }
