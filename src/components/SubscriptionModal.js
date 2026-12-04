@@ -436,6 +436,16 @@ export default function SubscriptionModal({ visible, onClose, user, onPaymentSuc
               );
               // Dynamic price directly from Google Play Store (zero hardcoding)
               const displayPrice = storeProd?.displayPrice;
+              const daysMap = { daily: 1, weekly: 7, monthly: 30, yearly: 365 };
+              const planDays = daysMap[item.id] || 30;
+              const numPrice = typeof storeProd?.price === 'number'
+                ? storeProd.price
+                : parseFloat(String(displayPrice || '').replace(/[^0-9.]/g, ''));
+              const symMatch = String(displayPrice || '').match(/^([^\d\s.,]+)/);
+              const currencySym = symMatch ? symMatch[1] : '';
+              const perDayText = (item.id !== 'daily' && numPrice > 0 && !isNaN(numPrice))
+                ? `${currencySym}${(numPrice / planDays).toFixed(1)}/day`
+                : item.duration;
 
               return (
                 <TouchableOpacity
@@ -465,7 +475,7 @@ export default function SubscriptionModal({ visible, onClose, user, onPaymentSuc
                       ) : (
                         <ActivityIndicator size="small" color="#2563EB" style={{ paddingVertical: 4 }} />
                       )}
-                      <Text style={styles.planDuration}>{item.duration}</Text>
+                      <Text style={styles.planDuration}>{perDayText}</Text>
                     </View>
                   </View>
                 </TouchableOpacity>
