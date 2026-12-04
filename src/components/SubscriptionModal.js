@@ -24,15 +24,33 @@ import {
 } from 'expo-iap';
 
 const API_BASE_URL = 'https://teraapi-six.vercel.app';
-const SKUS = ['week_pass', 'month_pro', 'year_vip', 'weekly_pass', 'monthly_pro', 'yearly_vip'];
+const SKUS = ['day_pass', 'week_pass', 'month_pro', 'year_vip', 'weekly_pass', 'monthly_pro', 'yearly_vip'];
 
 export default function SubscriptionModal({ visible, onClose, user, onPaymentSuccess }) {
-  const [selectedPlan, setSelectedPlan] = useState('monthly'); // 'weekly', 'monthly', 'yearly'
+  const [selectedPlan, setSelectedPlan] = useState('monthly'); // 'daily', 'weekly', 'monthly', 'yearly'
   const [loading, setLoading] = useState(false);
   const [subscriptionsList, setSubscriptionsList] = useState([]);
   const [isConnected, setIsConnected] = useState(false);
 
   const plans = [
+    {
+      id: 'daily',
+      sku: 'day_pass',
+      altSku: 'daily_pass',
+      name: '1 Day Pass',
+      duration: '24 Hours Access',
+      badge: null,
+      desc: 'Quick 1-day unlimited VIP access',
+      heading: '✨ What You Get with Premium (24 Hours):',
+      features: [
+        { icon: 'time-outline', color: '#6366F1', text: '24 Hours Unlimited VIP Access' },
+        { icon: 'folder-open', color: '#6366F1', text: 'TeraBox Folder Download Support' },
+        { icon: 'paper-plane', color: '#0EA5E9', text: 'Direct File Delivery in Telegram Bot' },
+        { icon: 'flash', color: '#10B981', text: '10x Ultra-Fast Download Speed' },
+        { icon: 'ban-outline', color: '#EF4444', text: '100% Ad-Free Experience in App & Web' },
+        { icon: 'film-outline', color: '#8B5CF6', text: '1080p Full HD Video Streaming & Player' },
+      ],
+    },
     {
       id: 'weekly',
       sku: 'week_pass',
@@ -212,9 +230,10 @@ export default function SubscriptionModal({ visible, onClose, user, onPaymentSuc
       let activePlanId = selectedPlan;
       if (productId) {
         const pid = String(productId).toLowerCase();
-        if (pid.includes('weekly')) activePlanId = 'weekly';
-        else if (pid.includes('yearly')) activePlanId = 'yearly';
-        else if (pid.includes('monthly')) activePlanId = 'monthly';
+        if (pid.includes('day')) activePlanId = 'daily';
+        else if (pid.includes('weekly') || pid.includes('week')) activePlanId = 'weekly';
+        else if (pid.includes('yearly') || pid.includes('year')) activePlanId = 'yearly';
+        else if (pid.includes('monthly') || pid.includes('month')) activePlanId = 'monthly';
       }
 
       console.log('[IAP Verification] Sending token to backend server...', {
