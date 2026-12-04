@@ -140,6 +140,7 @@ export async function saveToPublicDownloads(fileUri, fileName) {
       return asset.uri;
     } catch (mediaErr) {
       console.warn('[DownloadManager] MediaLibrary save failed:', mediaErr.message);
+      return null;
     }
   }
 
