@@ -124,7 +124,7 @@ export async function saveToPublicDownloads(fileUri, fileName) {
   // 1. For videos, photos, and audio: save directly to "Tera Downloader" Media album (zero folder-picking!)
   if (isMediaFile(fileName)) {
     try {
-      const { status } = await MediaLibrary.requestPermissionsAsync(true);
+      const { status } = await MediaLibrary.requestPermissionsAsync(false);
       if (status !== 'granted') {
         console.log('[DownloadManager] MediaLibrary permission denied.');
         return null;
